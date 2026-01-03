@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>L.H. Boghra Career AI Bot</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: #0f172a; color: white; margin: 0; padding: 15px; display: flex; justify-content: center; }
+        #bot-container { width: 100%; max-width: 500px; background: #1e293b; border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 85vh; }
+        h1 { color: #38bdf8; text-align: center; font-size: 20px; margin-bottom: 20px; text-transform: uppercase; border-bottom: 2px solid #38bdf8; padding-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; background: #38bdf8; border: none; border-radius: 12px; color: #0f172a; font-weight: bold; cursor: pointer; }
+        .option-btn { background: #334155; color: white; text-align: left; margin-top: 10px; padding: 12px; font-size: 14px; border-left: 4px solid #38bdf8; width: 100%; border-top:none; border-right:none; border-bottom:none; cursor: pointer; }
+        .result-box { background: #0f172a; padding: 20px; border-radius: 15px; border: 2px solid #4ade80; text-align: center; margin-top: 20px; }
+        .college-card { background: #38bdf8; color: #0f172a; padding: 15px; border-radius: 10px; margin-top: 15px; text-align: left; display: none; }
+        .progress-bar { height: 8px; background: #334155; border-radius: 4px; margin-bottom: 10px; }
+        #progress-fill { height: 100%; background: #38bdf8; width: 0%; border-radius: 4px; transition: 0.3s; }
+    </style>
+</head>
+<body>
+
+<div id="bot-container">
+    <h1>L.H. Boghra Career AI Bot</h1>
+    
+    <div id="setup-screen">
+        <div class="input-group"><label>Full Name</label><input type="text" id="userName" placeholder="Apna naam likhein"></div>
+        <div class="input-group"><label>Standard</label>
+            <select id="userStd">
+                <option>8th-9th Std</option><option>10th (SSC)</option><option>11th-12th (HSC)</option><option>College</option>
+            </select>
+        </div>
+        <div class="input-group"><label>Mobile Number</label><input type="number" id="userMobile" placeholder="Mobile number"></div>
+        <div class="input-group"><label>Area in Surat</label><input type="text" id="userAddress" placeholder="e.g. Varachha, Adajan"></div>
+        <button onclick="startQuiz()">Analyze My Career</button>
+    </div>
+
+    <div id="quiz-screen" style="display: none;">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <p id="progress-text" style="text-align:right; font-size:12px; color:#38bdf8;"></p>
+        <h3 id="question-text" style="min-height: 60px; font-size: 18px;"></h3>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-area" style="display: none;">
+        <h2 style="color: #4ade80; text-align:center;">AI Analysis Result</h2>
+        <div class="result-box">
+            <span style="color: #94a3b8; font-size: 14px;">Aapke interest ke mutabik best option:</span>
+            <h2 id="top-career-name" style="margin: 10px 0; color: white;"></h2>
+            <button id="show-details-btn" onclick="showCollege()" style="background: transparent; color: #38bdf8; border: 1px solid #38bdf8; padding: 8px; font-size: 12px; width: auto;">View Colleges & Merit</button>
+            
+            <div id="college-detail-card" class="college-card">
+                <strong id="col-name"></strong><br>
+                <span id="col-merit" style="font-size: 13px;"></span><br>
+                <p id="col-desc" style="font-size: 12px; margin-top: 10px; font-style: italic;"></p>
+            </div>
+        </div>
+        
+        <button onclick="generatePDF()" style="background:#4ade80; margin-top: 20px;">Download Career Report</button>
+        <button onclick="location.reload()" style="background:#64748b; margin-top: 10px;">Restart Test</button>
+    </div>
+</div>
+
+<script>
+    let currentQ = 0;
+    let scores = { Science:0, Commerce:0, Arts:0, Diploma:0, ITI:0 };
+
+    const questions = [
+        { q: "1. Agar aapko ek Robot banana ho, toh aapko sabse zyada maza kis kaam mein aayega?", options: { Science: "Programming aur Logic mein", Diploma: "Hardware parts jodne mein", ITI: "Wires aur circuit thik karne mein", Arts: "Usko sundar design karne mein" } },
+        { q: "2. Aapko 'Shark Tank' dekh kar kya feel hota hai?", options: { Commerce: "Mujhe apna business shuru karna hai", Science: "Mujhe aisi nayi tech banani hai", Arts: "Mujhe logo ki problems solve karni hai", Diploma: "Mujhe manufacturing samajhni hai" } },
+        { q: "3. Ek khali deewar dekh kar aap kya sochte hain?", options: { Arts: "Yahan ek mast painting honi chahiye", Diploma: "Iska structure kaise bana hoga?", Science: "Yahan ek interactive screen honi chahiye", Commerce: "Yahan advertisement laga sakte hain" } },
+        { q: "4. Computer mein aapka interest kis cheez mein hai?", options: { Science: "Software Development/AI", Diploma: "Hardware/Networking", ITI: "Repairing/Service", Commerce: "Tally/Digital Marketing" } },
+        { q: "5. Aapko logon ko convince karna kaisa lagta hai?", options: { Commerce: "Bahut maza aata hai (Sales/Management)", Arts: "Mujhe logo ki baatein sunna pasand hai", Science: "Main sirf facts se baat karta hoon", ITI: "Main practical kaam pasand karta hoon" } },
+        { q: "6. Agar aap raste se ja rahe hain aur ek machine kharab dikhe, toh?", options: { ITI: "Main turant check karunga kya kharab hai", Diploma: "Main uske design ko analyze karunga", Science: "Main uske piche ka science sochunga", Arts: "Main uske bare mein story likh sakta hoon" } },
+        { q: "7. Aapko numbers aur calculations kitne pasand hain?", options: { Commerce: "Accounts aur Finance mera favourite hai", Science: "Physics/Maths ke liye zaruri hain", Diploma: "Measurement ke liye thik hain", Arts: "Bilkul pasand nahi" } },
+        { q: "8. Aapka ideal workspace kaisa hona chahiye?", options: { Science: "Modern High-tech Lab", Arts: "Creative Studio ya Outdoor", Commerce: "Professional Office", ITI: "Workshop ya Factory floor" } },
+        { q: "9. Aapko news mein kya padhna pasand hai?", options: { Science: "NASA aur Space ki baatein", Commerce: "Economy aur Share Market", Arts: "Politics aur Culture", Diploma: "Naye infrastructure projects" } },
+        { q: "10. Aap 10th ke baad kitne saal aur padhai karna chahte hain?", options: { ITI: "1-2 saal (Short term)", Diploma: "3 saal (Mid term)", Science: "5-7 saal (Long term)", Arts: "Depends on interest" } },
+        { q: "11. Aapko gadgets milne par aap kya karte hain?", options: { Science: "Saare features explore karta hoon", ITI: "Usko khol kar mechanism dekhta hoon", Diploma: "Uski durability check karta hoon", Arts: "Uski photo kheech kar edit karta hoon" } },
+        { q: "12. Kya aapko drawing ya sketching pasand hai?", options: { Arts: "Haan, main ghanto kar sakta hoon", Diploma: "Sirf technical drawings", Science: "Sirf diagrams", Commerce: "Nahi, charts aur graphs" } },
+        { q: "13. Aapko team mein kaam karna pasand hai ya akele?", options: { Commerce: "Team Leader bankar", Arts: "Group mein creative ideas dekar", Science: "Akele research ya coding karke", ITI: "Workshop mein milkar kaam karke" } },
+        { q: "14. Future mein aap khud ko kahan dekhte hain?", options: { Science: "Innovation/Research mein", Commerce: "Business Empire chalate hue", Arts: "Media ya Social Work mein", Diploma: "Project Site Manager bankar" } },
+        { q: "15. Aapko purani imaraton mein kya dikhta hai?", options: { Arts: "Unke piche ki kahani aur art", Diploma: "Unka majboot construction", Commerce: "Unki tourism value", Science: "Unka structural science" } },
+        { q: "16. Kya aapko naye kanoon (laws) aur rules janna pasand hai?", options: { Commerce: "Haan, Business aur Tax laws", Arts: "Haan, Social Laws aur Justice", Science: "Nahi, mujhe logic pasand hai", ITI: "Nahi, practical kaam pasand hai" } },
+        { q: "17. Aapka dimaag zyada kab chalta hai?", options: { Science: "Raat ko akele shanti mein", Arts: "Jab main kuch naya dekhta hoon", Commerce: "Jab main fayde-nuksan ki baat karta hoon", ITI: "Jab mere haath mein tools hote hain" } },
+        { q: "18. Aapko 'Social Media Influencer' banna kaisa lagega?", options: { Arts: "Content create karne ke liye", Commerce: "Branding aur paise ke liye", Science: "Tech reviews ke liye", ITI: "Technical tips dene ke liye" } },
+        { q: "19. Aapko 'Environment' ki fikar hai?", options: { Science: "Technical solution nikalna chahiye", Arts: "Awareness failani chahiye", Commerce: "Green business model banana chahiye", Diploma: "Eco-friendly buildings banani chahiye" } },
+        { q: "20. Last question, aapka favorite game?", options: { Science: "Strategy Games (Chess)", Arts: "Simulation Games (Minecraft)", Commerce: "Monopoly/Business Games", ITI: "Action/Physical Games" } }
+    ];
+
+    const collegeData = {
+        Science: { name: "(A) Science Stream", college: "SVNIT (98.5%) / GMC Surat (600+)", desc: "Aapka dimaag analytical hai. Engineering ya Medical aapke liye best hai." },
+        Commerce: { name: "(B) Commerce Stream", college: "SDJ International (88%) / KP Commerce (85%)", desc: "Aap business aur finance mein kamaal kar sakte hain. CA ya MBA sochein." },
+        Arts: { name: "(C) Arts & Humanities", college: "MTB Arts (75%) / VNSGU Fine Arts", desc: "Aap bahut creative hain. Design, Media ya Social Science chunnein." },
+        Diploma: { name: "(D) Diploma Engineering", college: "Govt Polytechnic (80%) / SCET (75%)", desc: "Aap technical field mein jaldi enter karna chahte hain. Diploma best hai." },
+        ITI: { name: "(E) ITI Technical Trades", college: "Govt ITI Majura Gate (65%)", desc: "Aap practical aur hands-on kaam ke expert hain. ITI trades best hain." }
+    };
+
+    function startQuiz() {
+        if(!document.getElementById('userName').value || !document.getElementById('userMobile').value) return alert("Please fill all details!");
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        let q = questions[currentQ];
+        document.getElementById('progress-fill').style.width = ((currentQ+1)/questions.length*100) + "%";
+        document.getElementById('progress-text').innerText = `${currentQ+1} / 20`;
+        document.getElementById('question-text').innerText = q.q;
+        let optDiv = document.getElementById('options-container');
+        optDiv.innerHTML = '';
+        for(let key in q.options) {
+            let b = document.createElement('button');
+            b.className = 'option-btn';
+            b.innerText = q.options[key];
+            b.onclick = () => { scores[key]++; currentQ++; (currentQ < questions.length) ? showQuestion() : showResult(); };
+            optDiv.appendChild(b);
+        }
+    }
+
+    let finalTopCat = "";
+
+   function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-area').style.display = 'block';
+    
+    finalTopCat = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+    let resultName = collegeData[finalTopCat].name;
+    document.getElementById('top-career-name').innerText = resultName;
+
+    // DATA SENDING LOGIC TO GOOGLE SHEETS
+    let formData = {
+        name: document.getElementById('userName').value,
+        std: document.getElementById('userStd').value,
+        mobile: document.getElementById('userMobile').value,
+        address: document.getElementById('userAddress').value,
+        result: resultName
+    };
+
+    // YAHAN APNA GOOGLE SCRIPT URL PASTE KAREIN
+    let scriptURL = "https://script.google.com/macros/s/AKfycbzuzc1kn2zZXWFj4rEE2X7IhANb4d9q-fDqd-Pe2JPJaHCa-FglcJiMQC3gn8_qwZnv/exec";
+
+    fetch(scriptURL, {
+        method: 'POST',
+        body: JSON.stringify(formData)
+    }).then(res => console.log("Data Sent Successfully!"))
+      .catch(err => console.log("Error sending data"));
+}
+
+    function showCollege() {
+        document.getElementById('college-detail-card').style.display = 'block';
+        document.getElementById('col-name').innerText = collegeData[finalTopCat].college;
+        document.getElementById('col-merit').innerText = "Last Year Merit: " + (finalTopCat === 'Science' ? "Very High (90%+)" : "Moderate (70-85%)");
+        document.getElementById('col-desc').innerText = collegeData[finalTopCat].desc;
+        document.getElementById('show-details-btn').style.display = 'none';
+    }
+
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(20);
+        doc.text("L.H. BOGHRA SCHOOL - CAREER REPORT", 20, 20);
+        doc.setFontSize(12);
+        doc.text(`Name: ${document.getElementById('userName').value}`, 20, 40);
+        doc.text(`Mobile: ${document.getElementById('userMobile').value}`, 20, 50);
+        doc.text(`Result: ${collegeData[finalTopCat].name}`, 20, 70);
+        doc.text(`Recommended: ${collegeData[finalTopCat].college}`, 20, 80);
+        doc.save(`${document.getElementById('userName').value}_Report.pdf`);
+    }
+</script>
+</body>
+</html>
